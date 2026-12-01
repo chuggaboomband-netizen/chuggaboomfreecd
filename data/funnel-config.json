@@ -292,10 +292,10 @@
         "XMAS-3-Off",
         "CD-Shipping"
       ],
-      "unitCost": "1.92",
+      "unitCost": "2.304",
       "costTiers": [
         {
-          "id": "4e7c109b-37ad-49b9-8615-9f6cb2ad248e",
+          "id": "cd8357aa-9f5b-4700-b070-3d58e35e1be2",
           "startAtUnit": 1,
           "unitCost": "2.304",
           "note": "Original batch"
