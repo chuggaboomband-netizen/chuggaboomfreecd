@@ -16,25 +16,54 @@ import {
 } from "@/lib/reports";
 import { ProfitTimelineChart } from "./profit-timeline-chart";
 
-export default async function ReportsPage() {
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   if (!(await isAuthenticated())) {
     redirect("/portal");
   }
 
   const config = await readConfig();
   const shopifyState = await getShopifyConnectionState(config);
-  const orders = await getReportOrders(config);
+  const allOrders = await getReportOrders(config);
+  const requestedMonth = (await searchParams).month || "";
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : "";
+  const snapshots = getAdSpendEntries(config).map((entry) => ({ time: Date.parse(entry.recordedAt), amount: Number(entry.totalAmount.replace(/[^0-9.-]/g, "")) || 0 })).filter((entry) => Number.isFinite(entry.time)).sort((a, b) => a.time - b.time);
+  const spendAt = (time: number) => {
+    const nextIndex = snapshots.findIndex((entry) => entry.time >= time);
+    if (nextIndex < 0) return snapshots.at(-1)?.amount || 0;
+    const next = snapshots[nextIndex];
+    const previous = snapshots[nextIndex - 1];
+    if (!previous) return next.time === time ? next.amount : 0;
+    const fraction = (time - previous.time) / (next.time - previous.time);
+    return previous.amount + (next.amount - previous.amount) * fraction;
+  };
+  const start = month ? Date.parse(`${month}-01T00:00:00Z`) : 0;
+  const end = month ? Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1) : 0;
+  const monthlySpend = month ? Math.max(0, spendAt(end) - spendAt(start)) : 0;
+  const selectedOrders = month ? allOrders.filter((order) => {
+    const time = Date.parse(order.purchasedAtTimestamp || `${order.purchasedAt}T12:00:00Z`);
+    return time >= start && time < end;
+  }) : allOrders;
+  const orders = month ? selectedOrders.map((order) => {
+    const adSpendAllocated = monthlySpend / (selectedOrders.length || 1);
+    return { ...order, adSpendAllocated, profitLoss: order.revenue - order.unitCostTotal - order.postageCost - adSpendAllocated };
+  }) : allOrders;
   let inventorySnapshot: Record<string, number | null> = {};
   try {
     inventorySnapshot = await getShopifyInventorySnapshot(config);
   } catch (error) {
     console.error("Shopify inventory snapshot failed for reports.", error);
   }
-  const adSpendEntries = [...getAdSpendEntries(config)].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
-  const profitTimeline = buildProfitTimeline(config, orders);
+  const adSpendEntries = [...getAdSpendEntries(config)].filter((entry) => !month || (Date.parse(entry.recordedAt) >= start && Date.parse(entry.recordedAt) < end)).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+  let revenue = 0, costs = 0, spend = 0;
+  const profitTimeline = month ? [...orders].sort((a, b) => (a.purchasedAtTimestamp || a.purchasedAt).localeCompare(b.purchasedAtTimestamp || b.purchasedAt)).map((order) => {
+    revenue += order.revenue;
+    costs += order.unitCostTotal + order.postageCost;
+    spend += order.adSpendAllocated;
+    return { timestamp: order.purchasedAtTimestamp || `${order.purchasedAt}T12:00:00Z`, label: order.orderNumber, netProfit: revenue - costs - spend, cumulativeGrossProfit: revenue - costs, cumulativeAdSpend: spend, cumulativeCosts: costs, cumulativeRevenue: revenue, kind: "order" as const };
+  }) : buildProfitTimeline(config, orders);
   const productSales = summarizeProductSales(orders, config, inventorySnapshot);
   const weeklyProfitLoss = summarizeWeeklyProfitLoss(orders);
-  const totalPnL = totalProfitLoss(orders);
+  const totalPnL = month && orders.length === 0 ? -monthlySpend : totalProfitLoss(orders);
   const isLive = shopifyState.status === "connected" && orders.some((order) => order.source === "shopify");
   const hasLiveConnection = shopifyState.status === "connected";
 
@@ -55,13 +84,21 @@ export default async function ReportsPage() {
           </div>
           <div className="portal-header-actions">
             <a href="/portal/reports/export" className="button">
-              Export CSV
+              Export all orders CSV
             </a>
             <Link href="/portal/dashboard" className="button secondary">
               Back to portal
             </Link>
           </div>
         </header>
+
+        <form className="admin-card" action="/portal/reports">
+          <label htmlFor="report-month">Filter by month </label>
+          <input id="report-month" type="month" name="month" defaultValue={month} />{" "}
+          <button className="button" type="submit">Show report</button>{" "}
+          <Link href="/portal/reports">All time</Link>
+          {month ? <p className="microcopy">Monthly ad spend is estimated from cumulative snapshots and divided equally across this month&apos;s orders. Times use UTC.</p> : null}
+        </form>
 
         <section className="reports-grid">
           <article className="admin-card stack">
@@ -78,9 +115,9 @@ export default async function ReportsPage() {
                 </div>
               </div>
               <div className="summary-card">
-                <strong>Total ad spend</strong>
+                <strong>{month ? "Estimated monthly ad spend" : "Total ad spend"}</strong>
                 <div className="reports-metric">
-                  {formatPriceLabel(Number(config.reporting?.totalAdSpend?.replace(/[^0-9.]/g, "") || 0))}
+                  {formatPriceLabel(month ? monthlySpend : Number(config.reporting?.totalAdSpend?.replace(/[^0-9.]/g, "") || 0))}
                 </div>
               </div>
             </div>
