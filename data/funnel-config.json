@@ -295,10 +295,16 @@
       "unitCost": "2.304",
       "costTiers": [
         {
-          "id": "cd8357aa-9f5b-4700-b070-3d58e35e1be2",
+          "id": "92e75430-cb27-4adf-8b46-8063ec9edd52",
           "startAtUnit": 1,
           "unitCost": "2.304",
           "note": "Original batch"
+        },
+        {
+          "id": "4a20a485-85c3-4473-baa6-e99759e42b76",
+          "startAtUnit": 1175,
+          "unitCost": "1.907",
+          "note": "Reduced Postage by 40p, due to no extra stamps"
         }
       ],
       "imageSrc": "/uploads/chuggmas-digipak-4f36e73c-728b-4b58-91ef-3ea173e04683.webp",
