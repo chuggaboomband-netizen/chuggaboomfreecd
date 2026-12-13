@@ -445,7 +445,7 @@
         "notes": "Campaign Launch"
       }
     ],
-    "totalAdSpend": "6,659.76",
+    "totalAdSpend": "6,665.47",
     "adSpendEntries": [
       {
         "id": "739b2180-47a8-47a7-b6ec-2df0f2943f12",
@@ -1613,6 +1613,11 @@
         "id": "e7fc3cc5-8d79-427c-a745-18d1310690cd",
         "recordedAt": "2026-12-12T23:21:54.176Z",
         "totalAmount": "6,659.76"
+      },
+      {
+        "id": "7c3445a9-9d2f-43b1-a543-a92811fe4bf6",
+        "recordedAt": "2026-12-13T03:12:15.765Z",
+        "totalAmount": "6,665.47"
       }
     ],
     "cachedOrders": []
