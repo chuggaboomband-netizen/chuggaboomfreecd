@@ -171,7 +171,7 @@
       "compareAtPriceLabel": "24.99",
       "type": "upsell",
       "isDefault": false,
-      "activeInFunnel": false,
+      "activeInFunnel": true,
       "sortOrder": 2,
       "autoDiscountCodes": [
         "ChuggaChupCheap",
@@ -253,7 +253,7 @@
       "compareAtPriceLabel": "14.99",
       "type": "upsell",
       "isDefault": false,
-      "activeInFunnel": false,
+      "activeInFunnel": true,
       "sortOrder": 1,
       "autoDiscountCodes": [
         "Death-Pledge-13",
@@ -286,7 +286,7 @@
       "compareAtPriceLabel": "14.99",
       "type": "upsell",
       "isDefault": false,
-      "activeInFunnel": true,
+      "activeInFunnel": false,
       "sortOrder": 10,
       "autoDiscountCodes": [
         "XMAS-3-Off",
@@ -326,7 +326,7 @@
       "compareAtPriceLabel": "39.99",
       "type": "upsell",
       "isDefault": false,
-      "activeInFunnel": true,
+      "activeInFunnel": false,
       "sortOrder": 10,
       "autoDiscountCodes": [
         "Krampus4Less",
